@@ -16,6 +16,8 @@ jj workspace add --name NAME -r BASE PATH
 ```
 
 Do not pass `--ignore-working-copy` to `workspace add`: it must populate the new working copy.
+In a colocated repository, `workspace add` also creates a Git worktree by default. If that fails
+because Git is older than 2.42, retry with `--no-colocate`.
 
 `BASE` can be an unpublished mutable dependency; it need not be `main` or immutable. Specify it
 explicitly: without `-r`, the new workspace starts from the current working copy's parents.
@@ -34,9 +36,12 @@ processes using the directory.
 
 Snapshot pending tracked edits in the owned workspace before cleanup so they remain in history.
 From another checkout, run `jj --ignore-working-copy workspace forget NAME`; it unregisters the
-workspace and leaves its directory in place without snapshotting that other checkout. Move the
-whole directory, including ignored files and `.jj`, to recoverable system trash. Use an absolute
-path and check the operation's exit status:
+workspace and leaves its directory in place without snapshotting that other checkout. In a
+colocated repository, it also removes the matching Git worktree. Do not use
+`jj workspace remove` or Git worktree commands for cleanup; `workspace remove` permanently
+deletes the directory, including ignored files. Move the whole directory, including ignored files
+and `.jj`, to recoverable system trash. Use an absolute path and check the operation's exit
+status:
 
 - macOS, with native `trash`: `trash --stopOnError "$workspace_path"`.
   Native macOS `trash` does not accept `--`; an absolute path also avoids option-like names.

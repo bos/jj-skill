@@ -76,7 +76,9 @@ of the following commands:
   rewriting. Concrete commits have `commit_id()` values that change when rewritten. Prefer
   `change_id` for references you plan to reuse.
 - **Operation log enables recovery.** Every command records an operation. Inspect with `jj op
-  log`; avoid repo-wide undo or restore while other workspaces may be active.
+  log`; avoid repo-wide undo or restore while other workspaces may be active. `jj undo` refuses
+  an operation performed in another workspace; do not override it with
+  `--allow-cross-workspace`. Use `jj op revert <op-id>` only for this session's own operation.
 - **Bookmarks map to Git branches.** Bookmarks are local pointers. Pushing maps them to Git
   branches (`jj git push --bookmark main`). There is no "checked-out branch"; the working copy is
   independent.
@@ -113,7 +115,8 @@ Mark each step as done before moving on.
 - Do not skip announcing this skill when `.jj` is present.
 - Do not rely on staged changes or `git add`; pass files or filesets directly to jj commands.
 - Do not push blindly—name the bookmark.
-- Do not use Git worktrees for isolated parallel work in jj repos. Use jj workspaces instead.
+- Do not use Git worktrees for isolated parallel work in jj repos. Use jj workspaces instead;
+  in colocated repos, `jj workspace add` and `forget` manage the matching Git worktree.
 
 ## Git muscle memory → jj translation
 
@@ -188,13 +191,15 @@ Mark each step as done before moving on.
 ### Splitting and merging changes
 
 - Split the current change without invoking the diff editor:
-  `jj split 'root:"src/"'` moves `src/` into the first commit; the rest stays in the second.
+  `jj split -m "Message" 'root:"src/"'` moves `src/` into the first commit; the rest stays in
+  the second with the original description. Without `-m`, jj opens one editor for both
+  descriptions.
 - Split interactively with the built-in diff editor when hunk selection is the clearest path:
   `jj split -i -m "refactor: extract core logic"` or
   `jj commit -i -m "picked hunks"`.
   Expand files with right arrow, use space to select sections or lines, `c` to confirm, and `q`
   to cancel.
-- Combine selectors or set the first commit message inline:
+- Combine selectors:
   `jj split -m "refactor: extract core logic" 'glob:"*.rs"' 'glob:"*.toml"'`.
 - Create an explicit merge change (no special "merge" command):
   `jj new` with multiple parents (e.g., resolve conflicts, then commit).
@@ -279,6 +284,10 @@ example `jj restore --from @- --into @-- 'root:"src/"'`.
 Consider `jj bisect run` for broad history ranges or costly builds/tests; a small, cheap search
 may be faster by direct inspection. Read `jj help bisect run` for syntax.
 
+Before searching, jj checks that the command fails on the range heads and passes on the parents
+just outside the range. If these preconditions fail, fix the range or command; do not add
+`--trust-endpoints` to bypass the check.
+
 Save the full starting commit ID for range endpoints and restoration (`jj edit <commit-id>`).
 Leaving an empty working-copy change can abandon it, making its change ID unresolvable.
 
@@ -313,6 +322,10 @@ Leaving an empty working-copy change can abandon it, making its change ID unreso
   tracked right away. Add build outputs, secrets, and other local files to `.gitignore` (or
   excludes) and run `jj file untrack <path>` if you find that they have been tracked. For
   non-snapshotting runs, add `--ignore-working-copy`.
+- Remove files from an earlier revision without checking it out:
+  `jj file delete -r REV 'root:"out/"'`. The deletion propagates to descendants, including `@`,
+  so jj also deletes the files from disk. To keep a local file, ignore it, then run
+  `jj file delete -r REV --restore-descendants PATH` and `jj file untrack PATH`.
 - When jj warns “working copy is stale”, resync with `jj workspace update-stale`
   to rebuild the working-copy commit before continuing.
 - Show tracked files or content at a revision:
@@ -329,7 +342,8 @@ Leaving an empty working-copy change can abandon it, making its change ID unreso
 - Record the names and paths of workspaces this session creates. Retire them after this task and
   the commands or agents you launched there have finished; retain workspaces handed to others.
   Snapshot pending notes, forget that workspace, then move its directory to recoverable trash.
-  See [cleanup](references/parallel-workspaces.md#ownership-and-cleanup).
+  Do not use `jj workspace remove`; it permanently deletes the directory, including ignored
+  files. See [cleanup](references/parallel-workspaces.md#ownership-and-cleanup).
 - Choose the base needed by the task, including an unpublished mutable dependency. Rewrites of
   that base can make your workspace stale; inspect it after `jj workspace update-stale`.
 - Before rewriting, inspect `working_copies() & ROOTS::`, where `ROOTS` includes every root the
