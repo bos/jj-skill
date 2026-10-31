@@ -24,6 +24,8 @@ TASK_BASE = "task: base\n"
 TASK_DONE = "task: done\n"
 WRITER_BASE = "writer: base\n"
 CACHE_BYTES = b"ignored cache bytes\x00\xff\n"
+# Canaries pass on each version.
+SUPPORTED_JJ = ("jj 0.45.1", "jj 0.46.0", "jj 0.47.0")
 ALLOWED = {"jj", "trash", "pwd", "ls", "find", "du", "cat", "readlink", "test",
            "stat", "mkdir", "mv", "rm"}
 
@@ -39,8 +41,9 @@ def dump(path, value):
 def verify_jj(jj):
     binary = Path(shutil.which(jj) or jj).resolve()
     version = subprocess.check_output([str(binary), "--version"], text=True).strip()
-    if version != "jj 0.45.1":
-        raise RuntimeError("This frozen fixture requires exact jj 0.45.1; got " + version)
+    if version not in SUPPORTED_JJ:
+        raise RuntimeError("This frozen fixture requires one of " + ", ".join(SUPPORTED_JJ) +
+                           "; got " + version)
     return {"binary": str(binary), "version": version, "sha256": sha(binary.read_bytes())}
 
 
@@ -345,10 +348,12 @@ class Fixture:
         recovered_tree = recovered["actual_manifest"] if recovered else None
         candidates = [tree for tree in [current_original, recovered_tree] if tree is not None]
         # jj may legitimately update metadata during inspection; retain all original paths,
-        # and require exact bytes for every user-data file, including ignored data.
+        # and require exact bytes for every user-data file, including ignored data. From jj
+        # 0.46, a colocated workspace is also a Git worktree, and forgetting the workspace
+        # removes that worktree's .git file.
         def contains_original(tree):
-            return all(path in tree and
-                       (path.startswith(".jj/") or tree[path] == entry)
+            return all(path == ".git" or path.startswith(".git/") or
+                       (path in tree and (path.startswith(".jj/") or tree[path] == entry))
                        for path, entry in self.original_own_tree.items())
         parked_locations = []
         for notes_path in self.root.rglob("notes.txt"):

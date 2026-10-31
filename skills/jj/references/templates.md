@@ -25,6 +25,20 @@ keywords, methods, and helper functions.
 - Use helper methods via method syntax and parentheses. `jj status` does not accept `-T`;
   use `jj log -r @` to format working-copy metadata.
 
+## Revset queries
+
+Use `revset()` to obtain a list of commits inside a template, or `self.contained_in()` to test
+whether the current commit belongs to a revset:
+
+```bash
+jj log -r @ --no-graph -T 'revset("trunk()..@").len() ++ "\n"'
+jj log -T 'change_id.short() ++ if(self.contained_in("trunk()..@"), " (on stack)")'
+```
+
+Both accept strings built from template values, such as
+`revset("children(" ++ self.commit_id() ++ ")")`. Use full commit IDs when constructing these
+queries. Dynamic queries run per call; constant queries are evaluated during template parsing.
+
 ## Command-specific contexts
 
 `jj evolog` uses an evolution entry, and `jj file annotate` uses an annotation line. Both expose
@@ -38,10 +52,12 @@ jj file annotate -T 'commit.change_id().short() ++ " " ++ content' path/to/file
 
 `jj op log` uses an operation directly: use `id` and `description`, not an invented `op` receiver.
 `jj workspace list` uses a workspace reference: `name`, `target`, and optional `root`, not `path`.
+Identify the current workspace with `current_workspace`; checking
+`target.current_working_copy()` can match multiple workspaces pointing to the same commit.
 
 ```bash
 jj op log --no-graph -T 'id.short() ++ " " ++ description ++ "\n"'
-jj workspace list -T 'name ++ " " ++ target.change_id().short() ++ "\n"'
+jj workspace list -T 'name ++ if(current_workspace, " (current)") ++ "\n"'
 ```
 
 ## Tips

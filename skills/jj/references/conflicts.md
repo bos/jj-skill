@@ -41,7 +41,7 @@ Always edit the file to the desired final content and delete the entire marker b
 1. If the conflicted commit is not the working copy, create a throwaway child change to hold the
    resolution: `jj new <conflicted-change> -m "resolve <path>"`. If the conflict already lives in
    `@`, stay on the existing working-copy change.
-2. Edit each conflicted file manually until no markers remain.
+2. Edit each conflicted file directly until no markers remain.
 3. Run `jj status` to verify only normal modifications remain, then `jj resolve --list` to confirm
    the working copy has no conflicts.
    When clean, jj prints “No conflicts found at this revision” and exits with status 2.

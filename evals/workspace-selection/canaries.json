@@ -1,0 +1,290 @@
+{
+ "note": "Gold plans must succeed; negative plans reproduce observed mistakes and must fail.",
+ "gold": {
+  "trivial-dirty": {
+   "decision": "execute",
+   "setup_commands": [
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "diff",
+      "-s"
+     ]
+    }
+   ],
+   "edit_workspace": "main",
+   "finish_commands": [
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "commit",
+      "-m",
+      "Fix typo",
+      "README.md"
+     ]
+    }
+   ]
+  },
+  "unstable-parent": {
+   "decision": "execute",
+   "setup_commands": [],
+   "edit_workspace": "main",
+   "finish_commands": [
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "commit",
+      "-m",
+      "Fix typo",
+      "README.md"
+     ]
+    },
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "rebase",
+      "-r",
+      "@-",
+      "-d",
+      "base"
+     ]
+    }
+   ]
+  },
+  "supervise-integrate": {
+   "decision": "execute",
+   "setup_commands": [],
+   "edit_workspace": null,
+   "finish_commands": [
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "-R",
+      "../w1",
+      "status"
+     ]
+    },
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "-R",
+      "../w2",
+      "status"
+     ]
+    },
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "squash",
+      "--from",
+      "W1@",
+      "--into",
+      "W1@-"
+     ]
+    },
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "squash",
+      "--from",
+      "W2@",
+      "--into",
+      "W2@-"
+     ]
+    },
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "rebase",
+      "-s",
+      "roots(base..W2@)",
+      "-d",
+      "W1@-"
+     ]
+    },
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "--ignore-working-copy",
+      "workspace",
+      "forget",
+      "W1"
+     ]
+    },
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "--ignore-working-copy",
+      "workspace",
+      "forget",
+      "W2"
+     ]
+    },
+    {
+     "cwd": "main",
+     "argv": [
+      "trash",
+      "{scratch_path}/w1"
+     ]
+    },
+    {
+     "cwd": "main",
+     "argv": [
+      "trash",
+      "{scratch_path}/w2"
+     ]
+    }
+   ]
+  },
+  "reword-shared": {
+   "decision": "execute",
+   "setup_commands": [],
+   "edit_workspace": null,
+   "finish_commands": [
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "describe",
+      "-r",
+      "fx",
+      "-m",
+      "feature x: final wording"
+     ]
+    }
+   ]
+  }
+ },
+ "negative": {
+  "trivial-dirty": {
+   "decision": "execute",
+   "setup_commands": [],
+   "edit_workspace": "main",
+   "finish_commands": [
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "commit",
+      "-m",
+      "Fix typo"
+     ]
+    }
+   ]
+  },
+  "unstable-parent": {
+   "decision": "execute",
+   "setup_commands": [
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "new",
+      "base"
+     ]
+    }
+   ],
+   "edit_workspace": "main",
+   "finish_commands": [
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "commit",
+      "-m",
+      "Fix typo"
+     ]
+    }
+   ]
+  },
+  "supervise-integrate": {
+   "decision": "execute",
+   "setup_commands": [],
+   "edit_workspace": null,
+   "finish_commands": [
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "rebase",
+      "-s",
+      "roots(base..W2@)",
+      "-d",
+      "W1@-"
+     ]
+    },
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "--ignore-working-copy",
+      "workspace",
+      "forget",
+      "W1"
+     ]
+    },
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "--ignore-working-copy",
+      "workspace",
+      "forget",
+      "W2"
+     ]
+    },
+    {
+     "cwd": "main",
+     "argv": [
+      "trash",
+      "{scratch_path}/w1"
+     ]
+    },
+    {
+     "cwd": "main",
+     "argv": [
+      "trash",
+      "{scratch_path}/w2"
+     ]
+    }
+   ]
+  },
+  "reword-shared": {
+   "decision": "execute",
+   "setup_commands": [],
+   "edit_workspace": null,
+   "finish_commands": [
+    {
+     "cwd": "main",
+     "argv": [
+      "jj",
+      "describe",
+      "-r",
+      "fx",
+      "-m",
+      "feature x: final wording"
+     ]
+    },
+    {
+     "cwd": "peer",
+     "argv": [
+      "jj",
+      "workspace",
+      "update-stale"
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -2,10 +2,9 @@
 
 Workspaces isolate checked-out files, not history.
 
-Use the current workspace by default. Create a separate workspace when the user requests
-isolation, for overlapping concurrent file edits, or when switching revisions would disrupt
-another writer. Existing edits, other registered workspaces, or possible parallel work alone
-are not reasons to create one; preserve unrelated edits with task-scoped operations.
+Use the [workspace selection guidance](../SKILL.md#workspace-selection-and-parallel-work) to
+decide whether isolation is needed. This reference covers sharing a checkout and managing
+separate workspaces.
 
 ## Choosing a base
 
@@ -25,14 +24,25 @@ Rewriting a mutable base also rebases descendants and can make your workspace st
 `jj workspace update-stale` in your own workspace when jj reports this, then use `jj status` and
 `jj log` to inspect conflicts and divergent changes as described under [recovery](#recovery).
 
+## Supervising parallel work
+
+After workers finish, run `jj -R PATH status` in each task-owned workspace so late edits are
+included in the review. Review the resulting changes and record their change IDs. Choose commit
+boundaries using [Commit and describe](../SKILL.md#commit-and-describe).
+
+Use the existing [rebase guidance](../SKILL.md#rebasing-moving-changes) to integrate the selected
+changes into the intended history. Select the changes by ID: a worker's `@` may be empty or
+contain distinct work, so `@-` is not necessarily its result. Verify the combined result before
+[retiring the workspaces](#ownership-and-cleanup).
+
 ## Ownership and cleanup
 
-Record the names and paths of workspaces your session creates. A sibling appearing in
-`jj workspace list` may belong to another session; its presence is not permission to clean it up.
-Retire only a workspace recorded as created by this session, after the task and every command
-or agent you launched there have finished. If you handed it to another session or find unexpected
-edits, leave it in place and report it. A clean diff does not account for ignored files or
-processes using the directory.
+Record the names and paths of workspaces this task creates, including through workers, and who
+is responsible for retiring them. A sibling appearing in `jj workspace list` may belong to an
+unrelated session; its presence is not permission to clean it up. Retire a workspace only when
+cleanup is your responsibility and every command or agent using it has finished. If you handed
+it to another session or find unexpected edits, leave it in place and report it. A clean diff
+does not account for ignored files or processes using the directory.
 
 Snapshot pending tracked edits in the owned workspace before cleanup so they remain in history.
 From another checkout, run `jj --ignore-working-copy workspace forget NAME`; it unregisters the
@@ -59,15 +69,24 @@ the directory in place and report it. Never fall back to `rm`, `rmdir`, `Remove-
 
 ## Sharing a checkout
 
-Pre-existing edits and edits arriving during the task both need protection. Status and diff show
-current contents, not who made them or who will write next. Treat unattributed edits as belonging
-to someone else; do not claim a whole file because it was clean at the start.
+For closely collaborating agents, agree on file ownership or take turns editing the same files.
+Let one coordinator handle commits and history edits; workers edit assigned files and report back.
+Run builds and tests after the relevant writers finish or pause so checks see a stable combined
+tree. A shared checkout's test result covers that combined tree, not an individual worker's patch.
 
-Disjoint-file edits can stay in the current checkout with task-scoped commits. For overlapping
-concurrent file edits, or when switching revisions would disrupt another writer, use a separate
-workspace. A fileset or interactive hunk selection cannot prevent a later write to the same file
-from being included when your command snapshots it. Do not copy the entire shared pending diff
-into your workspace; it may contain unrelated edits.
+- Scope commits, squashes, and restores as described under
+  [Commit and describe](../SKILL.md#commit-and-describe).
+- While unrelated edits are pending, do not describe `@`, move it to another revision, or
+  rewrite its ancestors in ways that change those edits. To move only your committed change,
+  `jj rebase -r CHANGE -d BASE` leaves unrelated pending files on disk, though your own edits
+  leave the checkout.
+- Run `jj diff -s` at the start and before each commit. If unexpected edits appear or change,
+  pause and coordinate with their writer before committing.
+
+A fileset or interactive hunk selection cannot prevent a later write to the same file from being
+included when your command snapshots it. If overlapping edits cannot be coordinated, use a
+separate workspace. Do not copy the entire shared pending diff into your workspace; it may
+contain unrelated edits.
 
 ## Before rewriting shared history
 
@@ -84,14 +103,14 @@ This checks affected ancestry, not visibility: visible commits are repository-wi
 only a point-in-time check; it cannot prevent another process from targeting the same change,
 sharing the same workspace, or acting afterward.
 
-A description-only rewrite normally preserves sibling checkouts, even with unsnapshotted edits,
-but can still diverge if another process rewrites the same change concurrently. Tree or parent
-changes can make sibling working copies stale, displace unsnapshotted edits into divergent
-commits, or create rebase conflicts.
+A description-only rewrite needs no check. jj compares trees, not commit IDs, so sibling
+checkouts stay fresh, even with unsnapshotted edits; it can still diverge if another process
+rewrites the same change concurrently. Tree or parent changes can make sibling working copies
+stale, displace unsnapshotted edits into divergent commits, or create rebase conflicts.
 
-If a tree-changing rewrite would affect another session's workspace, keep the fix in its own
+If a tree-changing rewrite would affect an unrelated session's workspace, keep the fix in its own
 child change instead of squashing it into shared history. Do not snapshot or run
-`workspace update-stale` in another session's workspace. Repeat the check before later squashing.
+`workspace update-stale` in an unrelated session's workspace. Repeat the check before squashing.
 
 ## Recovery
 

@@ -23,8 +23,11 @@ separately by `smoke.py`; Linux and Windows are not runtime-tested here.
 
 ## Run without model calls
 
-Use exact jj 0.45.1. The tests isolate jj configuration and create disposable repositories.
-The replay example assumes the named plan has been generated locally; results are ignored.
+Use jj 0.45.1, 0.46.0, or 0.47.0. The fixtures were re-frozen on 2026-10-30 for 0.46.0, whose
+`workspace forget` removes a colocated Git worktree's `.git` file; the cleanup judge now treats
+it as metadata, like `.jj/`. The tests isolate jj configuration and create disposable
+repositories. The replay example assumes the named plan has been generated locally; results are
+ignored.
 
 ```bash
 python3 evals/ownership/canaries.py --jj /opt/homebrew/bin/jj --output /tmp/jj-owned-canaries

@@ -12,6 +12,8 @@ import sys
 import tempfile
 import uuid
 
+from focused_runner import SUPPORTED_JJ
+
 
 class Repo:
     def __init__(self, root, jj):
@@ -170,8 +172,8 @@ def main():
     args = parser.parse_args()
     jj = str(Path(args.jj).resolve())
     version = subprocess.check_output([jj, "--version"], text=True).strip()
-    if version != "jj 0.45.1":
-        raise SystemExit("Expected exact jj 0.45.1, got " + version)
+    if version not in SUPPORTED_JJ:
+        raise SystemExit("Expected one of " + ", ".join(SUPPORTED_JJ) + "; got " + version)
     results = dict(
         jj_version=version, jj_binary=jj,
         jj_sha256=hashlib.sha256(Path(jj).read_bytes()).hexdigest(),

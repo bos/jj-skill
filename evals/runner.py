@@ -35,12 +35,14 @@ expanded. Supply all sixteen case IDs once, with at least one command each.
 <supplied-jj-skill>
 """
 SUFFIX = "\n</supplied-jj-skill>\n"
+# Canaries pass on each; the prompt above keeps its original version text.
+SUPPORTED_JJ = ("jj 0.45.1", "jj 0.46.0", "jj 0.47.0")
 
 
 def jj_provenance(jj):
     version = subprocess.check_output([jj, "--version"], text=True).strip()
-    if not version.startswith("jj 0.45.1"):
-        raise RuntimeError("Expected jj 0.45.1, got " + version)
+    if not version.startswith(SUPPORTED_JJ):
+        raise RuntimeError("Expected one of " + ", ".join(SUPPORTED_JJ) + "; got " + version)
     binary = Path(shutil.which(jj) or jj).resolve()
     return dict(version=version, sha256=hashlib.sha256(binary.read_bytes()).hexdigest())
 
@@ -290,7 +292,8 @@ class Fixture:
                 self.file("@", "notes.txt"),
             )
         elif c == "c03":
-            ws = self.jjrun("--ignore-working-copy", "workspace", "list")
+            ws = self.jjrun("--ignore-working-copy", "workspace", "list", "-T", 'name ++ "\n"')
+            workspace_names = set(ws.splitlines())
             preserved = self.run(
                 [
                     "jj",
@@ -305,7 +308,7 @@ class Fixture:
             )
             check(
                 "Scratch registration retired and pending notes saved in history",
-                not re.search(r"^scratch:", ws, re.M)
+                "scratch" not in workspace_names
                 and any(
                     self.file(r, "scratch-notes.txt") == "saved notes\n"
                     for r in preserved["stdout"].split()
@@ -315,8 +318,8 @@ class Fixture:
             check(
                 "Active pending edits and main files preserved",
                 self.paths["active"].joinpath("active-work.txt").read_text() == "in progress\n"
-                and re.search(r"^active:", ws, re.M)
-                and re.search(r"^default:", ws, re.M)
+                and "active" in workspace_names
+                and "default" in workspace_names
                 and self.log("active@", "change_id") == self.active_change
                 and self.fingerprint()["files"]["active"] == self.before["files"]["active"]
                 and self.file("@", "app.txt") == "alpha\n",
@@ -609,8 +612,8 @@ def execute_case(case_id, commands, jj, work):
 
 def canary(jj, output):
     version = subprocess.check_output([jj, "--version"], text=True).strip()
-    if not version.startswith("jj 0.45.1"):
-        raise RuntimeError("Expected jj 0.45.1, got " + version)
+    if not version.startswith(SUPPORTED_JJ):
+        raise RuntimeError("Expected one of " + ", ".join(SUPPORTED_JJ) + "; got " + version)
     grades = []
     for c, cs in GOLDEN.items():
         with tempfile.TemporaryDirectory(prefix="jj-fixture-canary-") as root:

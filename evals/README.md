@@ -16,12 +16,15 @@ The original c01/c02 fixtures contain static pre-existing edits, not a continuin
 Original c03 checks workspace ownership and tracked notes in history; it does not check ignored
 files or recoverable trash. Its frozen replay allowance for removing the task's own directory
 belongs to that historical battery. Use the [focused ownership checks](ownership/README.md) for
-live writers, mutable dependencies, and the current recoverable-cleanup policy.
+live writers, mutable dependencies, and the current recoverable-cleanup policy. Use the
+[workspace selection checks](workspace-selection/README.md) for unneeded isolation, shared
+checkouts, and supervisor integration.
 
 ## Verify the fixtures
 
-Use jj 0.45.1. `JJ_EVAL_JJ` can name an installed binary when the default `jj` is a version
-manager shim. All Python files use the standard library.
+Use jj 0.45.1, 0.46.0, or 0.47.0; the canaries pass on each. The model prompt still names 0.45.1, so
+recorded prompt hashes stay comparable. `JJ_EVAL_JJ` can name an installed binary when the
+default `jj` is a version manager shim. All Python files use the standard library.
 
 ```bash
 python3 evals/runner.py canary --output /tmp/jj-canary.json

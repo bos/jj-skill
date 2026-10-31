@@ -5,17 +5,18 @@ commits, diffs, history edits, bookmarks, conflicts, workspaces, and remote sync
 
 ## Tested versions
 
-**Last tested: 2026-09-30 on macOS.**
+**jj command examples last tested: 2026-11-04 on macOS.**
 
 | Tool | Version |
 | --- | --- |
-| Jujutsu (`jj`) | `0.45.1` |
-| Claude Code | `2.1.285` |
-| Codex CLI | `0.159.2` |
-| GLM (via ZCode) | `5.3` |
+| Jujutsu (`jj`) | `0.47.0` (also `0.46.0` and `0.45.1`) |
+| Claude Code | `2.1.314` |
+| Codex CLI | `0.166.0` |
+| GLM (via ZCode) | `5.3` (2026-09-30) |
 
 Checks cover basic jj command workflows, strict Claude Code plugin manifest validation, and
-Codex marketplace discovery. Model evaluations include Codex, Claude, and GLM-5.3.
+Codex marketplace discovery. Model evaluations include Codex, Claude, and GLM-5.3. GLM and Codex
+marketplace discovery were last checked on 2026-09-30, with jj 0.45.1.
 
 The same skill files are packaged for Codex and Claude Code. They require `jj` on `PATH`.
 Repository detection uses `jj --ignore-working-copy root` when the repository type has not

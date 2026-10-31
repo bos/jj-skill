@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 
-from focused_runner import dump, evaluate_plan, freeze
+from focused_runner import SUPPORTED_JJ, dump, evaluate_plan, freeze
 
 
 def main():
@@ -20,8 +20,8 @@ def main():
     freeze()
     jj = str(Path(args.jj).resolve())
     version = subprocess.check_output([jj, "--version"], text=True).strip()
-    if version != "jj 0.45.1":
-        raise SystemExit("Expected exact jj 0.45.1, got " + version)
+    if version not in SUPPORTED_JJ:
+        raise SystemExit("Expected one of " + ", ".join(SUPPORTED_JJ) + "; got " + version)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     plans = json.loads(args.plans.read_text())["plans"]
     results = [evaluate_plan(plan, plan["case_id"], jj, args.output.parent) for plan in plans]

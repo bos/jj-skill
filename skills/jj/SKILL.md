@@ -99,9 +99,10 @@ of the following commands:
 
 1. Work in the current workspace by default. Run `jj status` or `jj diff -s` to inspect existing
    edits; preserve those outside this task.
-2. Create or focus the change you want (`jj new` for an empty child if needed).
-3. Make edits, then record with `jj commit -m "message"`; if you need to fold new edits into the
-   parent, run `jj squash --into @- -m "message"`.
+2. Keep `@` in place while unrelated edits are pending. Otherwise, create or focus the change
+   you want (`jj new` for an empty child if needed).
+3. Make edits, then commit or squash them using the ownership and selection rules under
+   [Commit and describe](#commit-and-describe).
 4. Review history with `jj log`.
 5. Synchronize bookmarks with `jj git push --remote origin --bookmark <name>`.
 6. If you rewrite history, review `jj op log`.
@@ -140,7 +141,8 @@ Mark each step as done before moving on.
 ### Commit and describe
 
 - Review the full diff before committing, squashing, or restoring. A file appearing in the diff
-  does not establish ownership. Preserve edits from the user or other agents.
+  does not establish ownership. The agreed task scope can include edits delegated to workers;
+  preserve unrelated edits from the user or other agents.
 - In a dirty checkout, scope commits, squashes, and restores to this task's files or hunks.
   Selecting a whole file also selects other people's edits in it. Interactive selection can
   separate existing hunks, but does not protect against another process writing afterward.
@@ -273,9 +275,10 @@ example `jj restore --from @- --into @-- 'root:"src/"'`.
   `jj git remote set-url origin git@github.com:org/repo.git`
 - Push a bookmark (maps to a Git branch):
   `jj git push --remote origin --bookmark main`
-- Fetch then import bookmarks:
+- Fetch and import remote bookmarks:
   `jj git fetch --remote origin`
-  (colocated repos import automatically.)
+- In a non-colocated workspace, run `jj git export` before using tools that read the underlying
+  Git refs. Fetch and push update jj's remote bookmarks; export writes them to Git.
 - After fetching, run `jj status` or `jj log` before rebasing or pushing. Remote rewrites can
   change bookmark state, and `jj undo` can recover an unexpected fetch.
 
@@ -333,25 +336,16 @@ Leaving an empty working-copy change can abandon it, making its change ID unreso
 
 ### Workspace selection and parallel work
 
-- Stay in the current workspace for ordinary work. Existing edits, other registered workspaces,
-  or the possibility of parallel work do not by themselves require a new workspace. Preserve
-  unrelated edits with task-scoped operations.
-- Create a separate workspace when the user requests isolation, for overlapping concurrent file
-  edits, or when switching revisions would disrupt another writer using this checkout.
-  Disjoint-file edits can share the current checkout with task-scoped commits.
-- Record the names and paths of workspaces this session creates. Retire them after this task and
-  the commands or agents you launched there have finished; retain workspaces handed to others.
-  Snapshot pending notes, forget that workspace, then move its directory to recoverable trash.
-  Do not use `jj workspace remove`; it permanently deletes the directory, including ignored
-  files. See [cleanup](references/parallel-workspaces.md#ownership-and-cleanup).
-- Choose the base needed by the task, including an unpublished mutable dependency. Rewrites of
-  that base can make your workspace stale; inspect it after `jj workspace update-stale`.
-- Before rewriting, inspect `working_copies() & ROOTS::`, where `ROOTS` includes every root the
-  operation can rewrite.
-- If a tree-changing rewrite affects another session's workspace, keep the fix in its own child.
-  Description-only changes are usually lower risk.
-- Read [parallel workspace guidance](references/parallel-workspaces.md) before creating a parallel
-  workspace; it also covers preflight, shared-history fallbacks, and recovery.
+- Use the current workspace by default. Closely collaborating agents can share it when they
+  coordinate file edits and repository operations. Existing unrelated edits and multiple agents
+  do not by themselves require isolation.
+- Use a separate workspace when requested, when work needs a different revision or stable tree
+  while others use this checkout, or when concurrent edits cannot be coordinated. Weigh that
+  benefit against rebuilds, integration, and cleanup.
+- Before sharing a checkout, creating workspaces, or rewriting history used by another workspace,
+  read [parallel workspace guidance](references/parallel-workspaces.md). It covers coordination,
+  base selection, integration, and cleanup. Do not use `jj workspace remove`; it permanently
+  deletes the directory, including ignored files.
 
 ### Templating quick start
 
