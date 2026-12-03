@@ -262,6 +262,8 @@ example `jj restore --from @- --into @-- 'root:"src/"'`.
   follow a rewritten change)
 - Move a bookmark to a specific revision (always pass the target):
   `jj bookmark move main --to @-`
+- `bookmark move` and `bookmark set` move a bookmark backwards or sideways with only a warning.
+  Check the target with `jj log -r '<revset>'` first.
 - Move via revset:
   `jj bookmark move --from 'heads(::@- & bookmarks())' --to @-`
 - Track a remote bookmark so it imports automatically:
@@ -301,6 +303,8 @@ Leaving an empty working-copy change can abandon it, making its change ID unreso
 - It runs each selected revision in an isolated working copy, amends that revision, and rebases
   descendants. Add `--restore-descendants` when descendants' final file content should stay
   unchanged.
+- A failing command's changes are discarded. Add `--keep-changes` to keep them, for example
+  with hook runners such as `pre-commit` that fix files and then exit nonzero.
 - Add `-j N` only when the command is parallel-safe. For manual or exploratory work, edit in the
   current workspace by default; apply the workspace selection guidance below if isolation is
   needed.

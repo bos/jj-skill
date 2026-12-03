@@ -19,7 +19,9 @@ In a colocated repository, `workspace add` also creates a Git worktree by defaul
 because Git is older than 2.42, retry with `--no-colocate`.
 
 `BASE` can be an unpublished mutable dependency; it need not be `main` or immutable. Specify it
-explicitly: without `-r`, the new workspace starts from the current working copy's parents.
+explicitly: without `-r`, the new workspace starts from the closest immutable ancestor,
+`heads(::@ & immutable())`, unless `revsets.workspace-add` overrides it, so it omits
+unpublished work below `@`.
 Rewriting a mutable base also rebases descendants and can make your workspace stale. Run
 `jj workspace update-stale` in your own workspace when jj reports this, then use `jj status` and
 `jj log` to inspect conflicts and divergent changes as described under [recovery](#recovery).
